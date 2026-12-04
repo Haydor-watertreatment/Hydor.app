@@ -44,21 +44,21 @@ jobs:
           node-version: "20"
 
       - name: Install app dependencies
-        working-directory: app
+        working-directory: .
         run: npm ci
 
       - name: Assemble web bundle from website repo
-        working-directory: app
+        working-directory: .
         run: node tools/sync-web.mjs
 
       - name: Stamp build info
-        working-directory: app
+        working-directory: .
         run: |
           printf '{"appBuild":"%s","websiteSha":"%s","builtAt":"%s"}\n' \
             "${{ github.sha }}" "${website_sha}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > www/build-info.json
 
       - name: Sync Capacitor platforms
-        working-directory: app
+        working-directory: .
         run: npx cap sync android
 
       - name: Assemble debug APK
@@ -69,5 +69,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: hydor-erp-debug-apk
-          path: app/android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
