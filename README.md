@@ -24,6 +24,10 @@ cd /d/HYDOR-app/app && npm run cap:sync        # إعادة تجميع www/ + م
 
 ثم للأندرويد (على جهاز فيه Android Studio): افتح `android/` وابنِ. أو ادفع إلى هذا المستودع فيبني GitHub Actions ملف APK جاهزاً للتنزيل من تبويب Actions.
 
+## بناء APK عبر GitHub Actions
+
+أي دفع إلى `main` يبني APK تلقائياً (تبويب Actions، والمخرَج artifact اسمه `hydor-erp-debug-apk`). الاتصال بمستودع الموقع يتم بمفتاح نشر للقراءة فقط (`WEBSITE_SSH_KEY` سرّي في هذا المستودع، ومفتاحه العام مرفق بمستودع `Hydor.erp` كمفتاح نشر للقراءة فقط) — لا حاجة لأي PAT، وكل شيء جاهز. للبناء المحلي بدلاً من ذلك: افتح `android/` في Android Studio وابنِ.
+
 ## صلاحيات التطبيق
 
 | الصلاحية | لماذا |
@@ -32,15 +36,9 @@ cd /d/HYDOR-app/app && npm run cap:sync        # إعادة تجميع www/ + م
 | الموقع | إحداثيات الحضور ومسافة التنقل |
 | مكتبة الصور | إرفاق صور بالمعاملات |
 
-## شرط تشغيل إلزامي (خطوة على Railway)
+## اتصال التطبيق بالخادم (تم ضبطه)
 
-خادم Railway يقبل حالياً أصل `https://hydorwater.org` فقط. أضف أصول التطبيق إلى متغير البيئة **`CORS_ORIGINS`** في لوحة Railway (بدون تغيير أي كود):
-
-```
-CORS_ORIGINS=https://hydorwater.org,capacitor://localhost,http://localhost
-```
-
-ثم أعد تشغيل الخدمة. هذا لا يغيّر سلوك الموقع إطلاقاً.
+خادم Railway يقبل الآن، إضافة إلى أصول الموقع، أصلَي التطبيق `capacitor://localhost` (iOS) و`http://localhost` (أندرويد) عبر `CORS_ORIGINS`. تعديل إعداد فقط — لم يُغيَّر أي كود ولا سلوك الموقع.
 
 ## iOS
 
