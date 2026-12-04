@@ -1,0 +1,73 @@
+// sync-web.mjs — assemble the app web bundle (www/) from the website repo next door.
+// The website repo (../Hydor.erp) is NEVER modified; this script only COPIES its runtime
+// files, so the app always ships exactly what hydorwater.org serves.
+//
+// Usage: node tools/sync-web.mjs   (from the app/ directory)
+import { cpSync, rmSync, mkdirSync, existsSync, readdirSync, statSync, copyFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const SRC = join(ROOT, "..", "Hydor.erp");
+const OUT = join(ROOT, "www");
+
+// Directories copied wholesale (website runtime)
+const DIRS = ["src", "lib", "fonts", "pwa"];
+// Single files at the web root the app actually serves/needs
+const FILES = [
+  "index.html",
+  "sw.js",
+  "manifest.webmanifest",
+  "_headers",
+  "doc-page.js",
+  "support.js",
+  "animations.jsx",
+  "attendance-checkin.html",
+  "attendance-options.html",
+  "operations-screen.html",
+  "install.html",
+];
+// assets/ minus the reference material (35MB of docs images the app never loads)
+const ASSET_DIRS = ["export", "site"];
+const ASSET_FILES = [
+  "hydor-logo.jpeg",
+  "hydor-logo.png",
+  "hydor-logo-official.png",
+];
+
+if (!existsSync(SRC)) { console.error("Website repo not found at " + SRC); process.exit(1); }
+
+rmSync(OUT, { recursive: true, force: true });
+mkdirSync(OUT, { recursive: true });
+
+let files = 0, bytes = 0;
+const tally = (p) => { const st = statSync(p); files++; bytes += st.size; };
+
+for (const d of DIRS) {
+  const from = join(SRC, d);
+  if (!existsSync(from)) { console.warn("skip missing dir " + d); continue; }
+  cpSync(from, join(OUT, d), { recursive: true });
+  const walk = (p) => { tally(p); for (const e of readdirSync(p)) { const q = join(p, e); statSync(q).isDirectory() ? walk(q) : tally(q); } };
+  walk(from);
+  console.log("copied dir  " + d);
+}
+for (const f of FILES) {
+  const from = join(SRC, f);
+  if (!existsSync(from)) { console.warn("skip missing file " + f); continue; }
+  copyFileSync(from, join(OUT, f));
+  tally(from);
+}
+mkdirSync(join(OUT, "assets"), { recursive: true });
+for (const d of ASSET_DIRS) {
+  const from = join(SRC, "assets", d);
+  if (!existsSync(from)) continue;
+  cpSync(from, join(OUT, "assets", d), { recursive: true });
+  const walk = (p) => { tally(p); for (const e of readdirSync(p)) { const q = join(p, e); statSync(q).isDirectory() ? walk(q) : tally(q); } };
+  walk(from);
+}
+for (const f of ASSET_FILES) {
+  const from = join(SRC, "assets", f);
+  if (existsSync(from)) { copyFileSync(from, join(OUT, "assets", f)); tally(from); }
+}
+
+console.log(`\nwww/ ready: ${files} files, ${(bytes / 1024 / 1024).toFixed(1)} MB`);

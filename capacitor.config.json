@@ -1,0 +1,19 @@
+{
+  "appId": "org.hydorwater.erp",
+  "appName": "HYDOR ERP",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  },
+  "ios": {
+    "contentInset": "never"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 800,
+      "backgroundColor": "#0a0f1a",
+      "androidSplashResourceName": "splash",
+      "showSpinner": false
+    }
+  }
+}

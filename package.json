@@ -1,0 +1,23 @@
+{
+  "name": "hydor-erp-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "HYDOR ERP native app (Android/iOS) — Capacitor wrapper around the exact same web app that powers hydorwater.org. The website repo is never modified; this project copies its runtime files at build time and points at the same Railway backend.",
+  "scripts": {
+    "sync:web": "node tools/sync-web.mjs",
+    "cap:sync": "npm run sync:web && npx cap sync",
+    "android:build": "npm run cap:sync && cd android && ./gradlew assembleDebug",
+    "android:release": "npm run cap:sync && cd android && ./gradlew assembleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/ios": "^6.2.0",
+    "@capacitor/splash-screen": "^6.0.3",
+    "@capacitor/status-bar": "^6.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^6.2.0"
+  }
+}

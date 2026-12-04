@@ -1,0 +1,15 @@
+# Dependencies & build output
+node_modules/
+www/
+
+# Android / iOS build output
+android/app/build/
+android/build/
+android/.gradle/
+ios/App/build/
+ios/DerivedData/
+
+# Local clutter
+*.log
+.DS_Store
+ci-out/

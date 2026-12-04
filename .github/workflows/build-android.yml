@@ -1,0 +1,81 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      website_ref:
+        description: "Website repo ref to bundle (branch, tag or SHA)"
+        required: false
+        default: "main"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # The app bundles the website's runtime files from the Hydor.erp repo.
+      # GITHUB_TOKEN only sees THIS repo, so a read-only PAT for Hydor.erp is provided
+      # as the WEBSITE_PAT secret. Without it the workflow stops with a clear message.
+      - name: Check website access token
+        run: |
+          if [ -z "${{ secrets.WEBSITE_PAT }}" ]; then
+            echo "::error::Secret WEBSITE_PAT is missing. Create a fine-grained read-only PAT for the Hydor.erp repo and add it as a repository secret named WEBSITE_PAT."
+            exit 1
+          fi
+
+      - name: Clone website repo (bundle source)
+        run: |
+          REF="${{ github.event.inputs.website_ref || 'main' }}"
+          git clone --depth 1 --branch "$REF" \
+            https://x-access-token:${{ secrets.WEBSITE_PAT }}@github.com/Haydor-watertreatment/Hydor.erp.git \
+            ../Hydor.erp 2>/dev/null || \
+          git clone --depth 1 \
+            https://x-access-token:${{ secrets.WEBSITE_PAT }}@github.com/Haydor-watertreatment/Hydor.erp.git \
+            ../Hydor.erp
+          cd ../Hydor.erp && echo "website_sha=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install app dependencies
+        working-directory: app
+        run: npm ci
+
+      - name: Assemble web bundle from website repo
+        working-directory: app
+        run: node tools/sync-web.mjs
+
+      - name: Stamp build info
+        working-directory: app
+        run: |
+          printf '{"appBuild":"%s","websiteSha":"%s","builtAt":"%s"}\n' \
+            "${{ github.sha }}" "${website_sha}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > www/build-info.json
+
+      - name: Sync Capacitor platforms
+        working-directory: app
+        run: npx cap sync android
+
+      - name: Assemble debug APK
+        working-directory: app/android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: hydor-erp-debug-apk
+          path: app/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
