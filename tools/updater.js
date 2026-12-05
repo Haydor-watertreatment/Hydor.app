@@ -54,7 +54,8 @@
       status.textContent = "جارٍ تحميل التحديث… حافظ على اتصال الإنترنت";
       try {
         onUpdate(function (msg, pct) {
-          if (typeof pct === "number") { bar.style.display = "none"; status.textContent = "جارٍ تحميل التحديث… " + pct + "٪"; }
+          if (typeof pct === "number" && pct >= 0) { bar.style.display = "none"; status.textContent = msg || ("جارٍ تحميل التحديث… " + pct + "٪"); }
+          else if (typeof pct === "number") { bar.style.display = "none"; status.textContent = msg; }
           else if (msg === "installing") { bar.style.display = "none"; status.textContent = "اكمل التثبيت من الشاشة التالية، ثم سيعمل التطبيق بالنسخة الجديدة."; }
           else if (msg === "done-nothing") { el.remove(); }
           else { status.textContent = msg; row.style.display = ""; bar.style.display = "none"; }
@@ -86,8 +87,12 @@
     if (FS.addListener) {
       try {
         listener = FS.addListener("progress", function (s) {
-          if (s && s.contentLength > 0 && s.bytes >= 0 && !finished) {
+          if (!s || finished) return;
+          if (s.contentLength > 0 && s.bytes >= 0) {
             progress(null, Math.min(99, Math.round((s.bytes / s.contentLength) * 100)));
+          } else if (s.bytes > 0) {
+            // chunked responses carry no content-length — show downloaded MB instead
+            progress("جارٍ تحميل التحديث… " + (s.bytes / 1048576).toFixed(1) + " م.ب", -1);
           }
         });
       } catch (e) { listener = null; }

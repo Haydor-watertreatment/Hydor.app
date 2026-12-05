@@ -84,7 +84,10 @@ jobs:
             -PHYDOR_KEY_PASSWORD='${{ secrets.HYDOR_KEY_PASS }}'
 
       - name: Publish release (APK + version.json for the in-app updater)
-        run: python3 tools/publish_release.py android/app/build/outputs/apk/release/app-release.apk ${{ steps.version.outputs.next }} "${{ github.event.head_commit.message || 'تحديث HYDOR ERP' }}"
+        run: |
+          NOTES=$(echo "${{ github.event.head_commit.message }}" | head -n 1 | cut -c1-120)
+          python3 tools/publish_release.py android/app/build/outputs/apk/release/app-release.apk ${{ steps.version.outputs.next }} "تحديث HYDOR ERP — الإصدار الجديد يتضمن تحسينات وإصلاحات. ($NOTES)"
+
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
