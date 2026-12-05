@@ -20,13 +20,19 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
+import java.util.ArrayDeque;
+import java.util.Date;
+import java.util.Locale;
+import java.util.TimeZone;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
  * Foreground location tracking bound to the employee's shift:
- * starts on shift check-in, stops on shift check-out. Posts location pings to
- * <apiBase>/field/location so the control room can see the field team live.
+ * starts on shift check-in, stops on shift check-out. Posts batched location
+ * points to the ERP's existing <apiBase>/locations/batch endpoint so the control
+ * room sees the field team live (same telemetry the web map already consumes).
  *
  * Uses the framework LocationManager (GPS + network) instead of Google Play
  * Services so it also works on Huawei devices without GMS. The persistent
@@ -45,7 +51,6 @@ public class ShiftTrackingService extends Service {
 
     private LocationManager lm;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
-    private Location pendingRetry;
 
     private final LocationListener listener = new LocationListener() {
         @Override public void onLocationChanged(Location location) { enqueue(location); }
@@ -125,47 +130,67 @@ public class ShiftTrackingService extends Service {
         return best != null && (System.currentTimeMillis() - best.getTime()) < 5 * 60_000L ? best : null;
     }
 
+    private final ArrayDeque<Location> pending = new ArrayDeque<>();
+    private long seq = 0;
+
     private void enqueue(Location location) {
         if (location == null) return;
         io.execute(() -> {
-            if (!post(location) && pendingRetry == null) pendingRetry = location;
-            if (pendingRetry != null && pendingRetry != location && post(pendingRetry)) pendingRetry = null;
+            if (pending.size() >= 60) pending.pollFirst(); // server cap is 60 per batch
+            pending.addLast(location);
+            flush();
         });
     }
 
-    /** POST one ping; returns true when the server accepted it. */
-    private boolean post(Location location) {
+    /** POST the queued points as one batch to the ERP's existing location endpoint.
+     *  Identity comes from the JWT; the server accepts fixes only inside the
+     *  employee's recorded shift and dedupes by (user, client point id). */
+    private void flush() {
         String base = prefs().getString("apiBase", "");
-        if (base == null || base.trim().isEmpty()) return false;
-        String url = base.trim().replaceAll("/+$", "") + "/field/location";
+        if (base == null || base.trim().isEmpty() || pending.isEmpty()) return;
+        String token = prefs().getString("token", "");
+        String session = prefs().getString("sessionId", "shift");
         try {
-            StringBuilder json = new StringBuilder("{");
-            json.append("\"sessionId\":").append(quote(prefs().getString("sessionId", "")));
-            json.append(",\"employeeId\":").append(quote(prefs().getString("employeeId", "")));
-            json.append(",\"employeeName\":").append(quote(prefs().getString("employeeName", "")));
-            json.append(",\"lat\":").append(location.getLatitude());
-            json.append(",\"lon\":").append(location.getLongitude());
-            json.append(",\"accuracy\":").append(location.hasAccuracy() ? location.getAccuracy() : -1);
-            json.append(",\"provider\":").append(quote(location.getProvider()));
-            json.append(",\"ts\":").append(location.getTime());
-            json.append("}");
-            HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+            StringBuilder json = new StringBuilder("{\"points\":[");
+            boolean first = true;
+            for (Location l : pending) {
+                if (!first) json.append(',');
+                first = false;
+                json.append("{\"id\":").append(quote(session + ":" + l.getTime() + ":" + (++seq)));
+                json.append(",\"latitude\":").append(l.getLatitude());
+                json.append(",\"longitude\":").append(l.getLongitude());
+                json.append(",\"accuracy\":").append(l.hasAccuracy() ? Math.round(l.getAccuracy()) : 0);
+                json.append(",\"recordedAt\":").append(quote(isoUtc(l.getTime())));
+                json.append('}');
+            }
+            json.append("]}");
+            HttpURLConnection c = (HttpURLConnection) new URL(
+                    base.trim().replaceAll("/+$", "") + "/locations/batch").openConnection();
             c.setRequestMethod("POST");
             c.setConnectTimeout(8000);
             c.setReadTimeout(8000);
             c.setDoOutput(true);
             c.setRequestProperty("Content-Type", "application/json");
-            String token = prefs().getString("token", "");
             if (token != null && !token.isEmpty()) c.setRequestProperty("Authorization", "Bearer " + token);
             try (OutputStream os = c.getOutputStream()) {
                 os.write(json.toString().getBytes(StandardCharsets.UTF_8));
             }
             int code = c.getResponseCode();
             c.disconnect();
-            return code >= 200 && code < 300;
+            if (code >= 200 && code < 300) {
+                pending.clear();
+            } else if (code == 409) {
+                pending.clear(); // outside the recorded shift — these points will never be accepted
+            } // other codes: keep the queue for the next fix (offline, 5xx, ...)
         } catch (Exception e) {
-            return false; // offline — retried with the next fix
+            // offline — the queue drains with the next fix
         }
+    }
+
+    private static String isoUtc(long epochMs) {
+        SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US);
+        f.setTimeZone(TimeZone.getTimeZone("UTC"));
+        return f.format(new Date(epochMs));
     }
 
     private static String quote(String s) {
