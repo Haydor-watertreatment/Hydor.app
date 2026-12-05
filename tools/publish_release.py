@@ -13,7 +13,8 @@ notes = sys.argv[3] if len(sys.argv) > 3 else "تحديث HYDOR ERP"
 def api(method, path, payload=None, raw=None, headers=None):
     h = {"Authorization": "Bearer " + TOKEN, "Accept": "application/vnd.github+json", "User-Agent": "hydor-ci"}
     if headers: h.update(headers)
-    req = urllib.request.Request("https://api.github.com" + path, method=method,
+    host = "https://uploads.github.com" if "/assets?" in path else "https://api.github.com"
+    req = urllib.request.Request(host + path, method=method,
         data=(json.dumps(payload).encode() if payload is not None else raw),
         headers=h)
     try:
