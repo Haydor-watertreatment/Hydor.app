@@ -73,13 +73,20 @@ for (const f of ASSET_FILES) {
 // In-app self updater (app-layer only; the website repo never sees this file).
 copyFileSync(join(ROOT, "tools", "updater.js"), join(OUT, "updater.js"));
 tally(join(ROOT, "tools", "updater.js"));
-const injectTag = '<script src="updater.js?v=1"></script>';
+// Shift tracking bridge, same app-layer rule.
+copyFileSync(join(ROOT, "tools", "shiftTracking.js"), join(OUT, "shiftTracking.js"));
+tally(join(ROOT, "tools", "shiftTracking.js"));
+const injectTags = '<script src="updater.js?v=1"></script>\n  <script src="shiftTracking.js?v=1"></script>';
 const indexPath = join(OUT, "index.html");
 let html = readFileSync(indexPath, "utf8");
 if (!html.includes("updater.js")) {
-  html = html.includes("</body>") ? html.replace("</body>", `  ${injectTag}\n</body>`) : html + injectTag;
+  html = html.includes("</body>") ? html.replace("</body>", `  ${injectTags}\n</body>`) : html + injectTags;
   writeFileSync(indexPath, html);
-  console.log("injected updater.js into index.html");
+  console.log("injected updater.js + shiftTracking.js into index.html");
+} else if (!html.includes("shiftTracking.js")) {
+  html = html.replace("updater.js?v=1\"></script>", `updater.js?v=1"></script>\n  <script src="shiftTracking.js?v=1"></script>`);
+  writeFileSync(indexPath, html);
+  console.log("injected shiftTracking.js into index.html");
 }
 
 console.log(`\nwww/ ready: ${files} files, ${(bytes / 1024 / 1024).toFixed(1)} MB`);
