@@ -1,0 +1,55 @@
+/* app-theme.css — HYDOR app-layer theme prototype. Loaded ONLY inside the Android app
+   (injected by tools/sync-web.mjs after copying the website files). The website repo and
+   the live site never see this file — a pure app-side look & feel experiment.
+   Delete the injected <link> line from index.html (or this file) and the app is back
+   to the exact website look. */
+
+/* Mobile: any panel that holds a long list becomes a bottom sheet — rounded top corners,
+   a drag handle, internal smooth scrolling when the list doesn't fit, and a sticky header.
+   Falls back silently to the normal layout where :has() is unavailable. */
+@media (max-width: 600px) {
+  .hx-panel:has(table.hx-table),
+  .hx-panel:has(.att-list),
+  .hx-panel:has(ul.hx-list) {
+    border-radius: 18px 18px 0 0 !important;
+    max-height: 55dvh;
+    overflow-y: auto !important;
+    overflow-x: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: smooth;
+    box-shadow: 0 -10px 32px rgba(2, 6, 14, .35);
+    border-top: none;
+    padding-top: 2px;
+  }
+
+  /* Drag handle pinned to the top of the sheet while it scrolls */
+  .hx-panel:has(table.hx-table)::before,
+  .hx-panel:has(.att-list)::before,
+  .hx-panel:has(ul.hx-list)::before {
+    content: "";
+    display: block;
+    position: sticky;
+    top: 6px;
+    z-index: 5;
+    width: 44px;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--text-3, #8b98ad);
+    opacity: .85;
+    margin: 4px auto 6px;
+  }
+
+  /* Table header stays visible at the top of the sheet */
+  .hx-panel:has(table.hx-table) thead th {
+    position: sticky;
+    top: 17px;
+    z-index: 4;
+    background: var(--bg-1, #0f1726);
+  }
+
+  /* Softer row separation for a sheet feel */
+  .hx-panel:has(table.hx-table) tbody tr {
+    border-bottom: 1px solid rgba(139, 152, 173, .12);
+  }
+}

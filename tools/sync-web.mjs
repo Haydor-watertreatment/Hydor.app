@@ -76,6 +76,9 @@ tally(join(ROOT, "tools", "updater.js"));
 // Shift tracking bridge, same app-layer rule.
 copyFileSync(join(ROOT, "tools", "shiftTracking.js"), join(OUT, "shiftTracking.js"));
 tally(join(ROOT, "tools", "shiftTracking.js"));
+// App-only theme prototype (bottom-sheet lists). The website never sees this file.
+copyFileSync(join(ROOT, "tools", "app-theme.css"), join(OUT, "app-theme.css"));
+tally(join(ROOT, "tools", "app-theme.css"));
 const injectTags = '<script src="updater.js?v=1"></script>\n  <script src="shiftTracking.js?v=1"></script>';
 const indexPath = join(OUT, "index.html");
 let html = readFileSync(indexPath, "utf8");
@@ -87,6 +90,12 @@ if (!html.includes("updater.js")) {
   html = html.replace("updater.js?v=1\"></script>", `updater.js?v=1"></script>\n  <script src="shiftTracking.js?v=1"></script>`);
   writeFileSync(indexPath, html);
   console.log("injected shiftTracking.js into index.html");
+}
+if (!html.includes("app-theme.css")) {
+  const linkTag = '<link rel="stylesheet" href="app-theme.css?v=1">';
+  html = html.includes("</head>") ? html.replace("</head>", `  ${linkTag}\n</head>`) : linkTag + html;
+  writeFileSync(indexPath, html);
+  console.log("injected app-theme.css into index.html");
 }
 
 console.log(`\nwww/ ready: ${files} files, ${(bytes / 1024 / 1024).toFixed(1)} MB`);
