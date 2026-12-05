@@ -9,7 +9,7 @@
   if (typeof window === "undefined") return;
   var Cap = window.Capacitor;
   if (!Cap || !Cap.isNativePlatform || !Cap.isNativePlatform()) return;
-  if (Cap.getPlatform && Cap.getPlatform() !== "android") return; // Android field app only
+  if (Cap.getPlatform && Cap.getPlatform() !== "android" && Cap.getPlatform() !== "ios") return;
   var H = Cap.Plugins.HydorShift;
   if (!H) return;
 

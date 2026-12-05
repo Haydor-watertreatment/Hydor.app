@@ -7,7 +7,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+        // iOS may relaunch the app in the background after termination when a
+        // location event arrives mid-shift — resume the open shift's tracking.
+        if ShiftTracker.shared.isActive {
+            ShiftTracker.shared.start()
+        }
         return true
     }
 
