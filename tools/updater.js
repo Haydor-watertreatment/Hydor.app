@@ -81,13 +81,18 @@
 
   function check() {
     var H = Cap.Plugins.HydorUpdater;
-    if (!H || !H.getAppInfo) return;
+    var Http = Cap.Plugins.CapacitorHttp;
+    if (!H || !H.getAppInfo || !Http || !Http.get) return;
     H.getAppInfo().then(function (info) {
-      return fetch(VERSION_URL + "?ts=" + Date.now(), { cache: "no-store" })
-        .then(function (r) { if (!r.ok) throw new Error("version fetch " + r.status); return r.json(); })
-        .then(function (remote) {
-          log("native v" + info.versionCode + " remote v" + remote.versionCode);
-          if (!remote.versionCode || remote.versionCode <= info.versionCode) return;
+      // Native HTTP: a plain fetch() from the WebView is CORS-blocked on GitHub's
+      // release-asset redirect chain (no Access-Control-Allow-Origin anywhere), which
+      // would silently kill the update banner.
+      return Http.get({ url: VERSION_URL + "?ts=" + Date.now(), headers: { "Cache-Control": "no-cache" } })
+        .then(function (res) {
+          var remote = res && res.data != null ? res.data : null;
+          if (typeof remote === "string") remote = JSON.parse(remote);
+          log("native v" + info.versionCode + " remote v" + (remote && remote.versionCode));
+          if (!remote || !remote.versionCode || remote.versionCode <= info.versionCode) return;
           if (dismissed[remote.versionCode]) return;
           banner(remote, function (progress) { doUpdate(remote, progress); });
         });
