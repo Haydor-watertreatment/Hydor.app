@@ -13,3 +13,4 @@ ios/DerivedData/
 *.log
 .DS_Store
 ci-out/
+android/app/hydor-release.keystore
