@@ -140,3 +140,4 @@
   if (document.readyState === "complete") setTimeout(check, CHECK_DELAY_MS);
   else window.addEventListener("load", function () { setTimeout(check, CHECK_DELAY_MS); });
 })();
+// loop test v10
