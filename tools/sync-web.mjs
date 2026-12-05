@@ -3,7 +3,7 @@
 // files, so the app always ships exactly what hydorwater.org serves.
 //
 // Usage: node tools/sync-web.mjs   (from the app/ directory)
-import { cpSync, rmSync, mkdirSync, existsSync, readdirSync, statSync, copyFileSync } from "node:fs";
+import { cpSync, rmSync, mkdirSync, existsSync, readdirSync, statSync, copyFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -68,6 +68,18 @@ for (const d of ASSET_DIRS) {
 for (const f of ASSET_FILES) {
   const from = join(SRC, "assets", f);
   if (existsSync(from)) { copyFileSync(from, join(OUT, "assets", f)); tally(from); }
+}
+
+// In-app self updater (app-layer only; the website repo never sees this file).
+copyFileSync(join(ROOT, "tools", "updater.js"), join(OUT, "updater.js"));
+tally(join(ROOT, "tools", "updater.js"));
+const injectTag = '<script src="updater.js?v=1"></script>';
+const indexPath = join(OUT, "index.html");
+let html = readFileSync(indexPath, "utf8");
+if (!html.includes("updater.js")) {
+  html = html.includes("</body>") ? html.replace("</body>", `  ${injectTag}\n</body>`) : html + injectTag;
+  writeFileSync(indexPath, html);
+  console.log("injected updater.js into index.html");
 }
 
 console.log(`\nwww/ ready: ${files} files, ${(bytes / 1024 / 1024).toFixed(1)} MB`);

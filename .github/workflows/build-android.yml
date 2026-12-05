@@ -65,15 +65,28 @@ jobs:
         run: |
           echo "${{ secrets.ANDROID_KEYSTORE_B64 }}" | base64 -d > android/app/hydor-release.keystore
 
+      - name: Resolve next version code
+        id: version
+        run: python3 tools/next_version.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Assemble signed release APK
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon \
+            -PHYDOR_VERSION_CODE=${{ steps.version.outputs.next }} \
+            -PHYDOR_VERSION_NAME=1.0.${{ steps.version.outputs.next }} \
             -PHYDOR_STORE_FILE=hydor-release.keystore \
             -PHYDOR_STORE_PASSWORD='${{ secrets.HYDOR_KS_PASS }}' \
             -PHYDOR_KEY_ALIAS=hydor-release \
             -PHYDOR_KEY_PASSWORD='${{ secrets.HYDOR_KEY_PASS }}'
+
+      - name: Publish release (APK + version.json for the in-app updater)
+        run: python3 tools/publish_release.py android/app/build/outputs/apk/release/app-release.apk ${{ steps.version.outputs.next }} "${{ github.event.head_commit.message || 'تحديث HYDOR ERP' }}"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Verify signature
         working-directory: android
