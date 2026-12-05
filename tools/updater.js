@@ -102,3 +102,4 @@
   if (document.readyState === "complete") setTimeout(check, CHECK_DELAY_MS);
   else window.addEventListener("load", function () { setTimeout(check, CHECK_DELAY_MS); });
 })();
+// v7 self-update loop test marker: 2026-12-05T12:55:55Z
