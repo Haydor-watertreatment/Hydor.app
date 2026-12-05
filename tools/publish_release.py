@@ -47,11 +47,17 @@ for a in assets if isinstance(assets, list) else []:
     if a["name"] in ("HYDOR-ERP.apk", "version.json"):
         api("DELETE", f"/repos/{REPO}/releases/assets/{a['id']}")
 
-# upload APK
-status, _ = api("POST", f"/repos/{REPO}/releases/{rel_id}/assets?name=HYDOR-ERP.apk",
-                raw=open(apk_path, "rb").read(), headers={"Content-Type": "application/vnd.android.package-archive"})
-print("apk upload:", status)
-if status >= 300: sys.exit(1)
+# upload APK (retry: GitHub sometimes 404s asset uploads right after release creation)
+apk_bytes = open(apk_path, "rb").read()
+status, body = 0, ""
+for attempt in range(6):
+    status, body = api("POST", f"/repos/{REPO}/releases/{rel_id}/assets?name=HYDOR-ERP.apk",
+                       raw=apk_bytes, headers={"Content-Type": "application/vnd.android.package-archive"})
+    print(f"apk upload attempt {attempt + 1}: {status}")
+    if status < 300: break
+    import time; time.sleep(5 * (attempt + 1))
+if status >= 300:
+    print("apk upload body:", body); sys.exit(1)
 
 version = {
     "versionCode": code,
@@ -62,8 +68,14 @@ version = {
     "publishedAt": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(),
     "notes": notes,
 }
-status, _ = api("POST", f"/repos/{REPO}/releases/{rel_id}/assets?name=version.json",
-                raw=json.dumps(version, ensure_ascii=False).encode(),
-                headers={"Content-Type": "application/json"})
-print("version.json upload:", status)
+vbytes = json.dumps(version, ensure_ascii=False).encode()
+status, body = 0, ""
+for attempt in range(6):
+    status, body = api("POST", f"/repos/{REPO}/releases/{rel_id}/assets?name=version.json",
+                       raw=vbytes, headers={"Content-Type": "application/json"})
+    print(f"version.json upload attempt {attempt + 1}: {status}")
+    if status < 300: break
+    import time; time.sleep(5 * (attempt + 1))
+if status >= 300:
+    print("version.json upload body:", body); sys.exit(1)
 print("published versionCode", code, "sha256", sha256[:16] + "…")
