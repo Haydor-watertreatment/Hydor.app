@@ -3,7 +3,8 @@
   "appName": "HYDOR ERP",
   "webDir": "www",
   "android": {
-    "allowMixedContent": false
+    "allowMixedContent": false,
+    "androidScheme": "https"
   },
   "ios": {
     "contentInset": "never"

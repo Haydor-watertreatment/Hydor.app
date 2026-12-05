@@ -16,10 +16,24 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            // CI injects these via -P properties (never committed to the repo).
+            if (project.hasProperty('HYDOR_STORE_FILE')) {
+                storeFile file(HYDOR_STORE_FILE)
+                storePassword HYDOR_STORE_PASSWORD
+                keyAlias HYDOR_KEY_ALIAS
+                keyPassword HYDOR_KEY_PASSWORD
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (project.hasProperty('HYDOR_STORE_FILE')) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 }

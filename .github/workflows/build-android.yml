@@ -61,13 +61,29 @@ jobs:
         working-directory: .
         run: npx cap sync android
 
-      - name: Assemble debug APK
+      - name: Decode signing keystore
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE_B64 }}" | base64 -d > android/hydor-release.keystore
+
+      - name: Assemble signed release APK
         working-directory: android
-        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon \
+            -PHYDOR_STORE_FILE=hydor-release.keystore \
+            -PHYDOR_STORE_PASSWORD='${{ secrets.HYDOR_KS_PASS }}' \
+            -PHYDOR_KEY_ALIAS=hydor-release \
+            -PHYDOR_KEY_PASSWORD='${{ secrets.HYDOR_KEY_PASS }}'
+
+      - name: Verify signature
+        working-directory: android
+        run: |
+          APKSIGNER=$(find "$ANDROID_SDK_ROOT/build-tools" -name apksigner -type f | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs app/build/outputs/apk/release/app-release.apk | head -4
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: hydor-erp-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: hydor-erp-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
           retention-days: 30
