@@ -52,20 +52,52 @@
       var row = el.querySelector(".row");
       row.style.display = "none"; bar.style.display = ""; status.style.display = "";
       status.textContent = "جارٍ تحميل التحديث… حافظ على اتصال الإنترنت";
-      onUpdate(function (msg) {
-        if (msg === "installing") { bar.style.display = "none"; status.textContent = "اكمل التثبيت من الشاشة التالية، ثم سيعمل التطبيق بالنسخة الجديدة."; }
-        else if (msg === "done-nothing") { el.remove(); }
-        else { status.textContent = msg; row.style.display = ""; bar.style.display = "none"; }
-      });
+      try {
+        onUpdate(function (msg, pct) {
+          if (typeof pct === "number") { bar.style.display = "none"; status.textContent = "جارٍ تحميل التحديث… " + pct + "٪"; }
+          else if (msg === "installing") { bar.style.display = "none"; status.textContent = "اكمل التثبيت من الشاشة التالية، ثم سيعمل التطبيق بالنسخة الجديدة."; }
+          else if (msg === "done-nothing") { el.remove(); }
+          else { status.textContent = msg; row.style.display = ""; bar.style.display = "none"; }
+        });
+      } catch (e) {
+        status.textContent = "تعذر التحميل على هذا الجهاز — أعد المحاولة";
+        row.style.display = ""; bar.style.display = "none";
+      }
     };
   }
 
+  // Downloads through the Filesystem plugin's native downloader (CapacitorHttp has NO
+  // downloadFile in v6 — calling it hangs the banner silently). Progress events give the
+  // employee a real percentage, and a hard timeout turns a stalled download into a
+  // visible retryable error instead of an endless spinner.
   function doUpdate(remote, progress) {
-    var Http = Cap.Plugins.CapacitorHttp, FS = Cap.Plugins.Filesystem;
-    if (!Http || !FS) { progress("تعذر التحديث على هذا الجهاز"); return; }
+    var FS = Cap.Plugins.Filesystem;
+    if (!FS || !FS.downloadFile) { progress("تعذر التحديث على هذا الجهاز"); return; }
     var file = "hydor-update.apk";
-    Http.downloadFile({ url: remote.apkUrl, filePath: file, fileDirectory: "CACHE" })
+    var listener = null, finished = false, watchdog = null;
+    function cleanup() {
+      finished = true;
+      try { if (watchdog) clearTimeout(watchdog); } catch (e) {}
+      try { if (listener) listener.remove(); } catch (e) {}
+    }
+    watchdog = setTimeout(function () {
+      if (!finished) { cleanup(); progress("استغرق التحميل وقتاً طويلاً — أعد المحاولة"); }
+    }, 8 * 60 * 1000);
+    if (FS.addListener) {
+      try {
+        listener = FS.addListener("progress", function (s) {
+          if (s && s.contentLength > 0 && s.bytes >= 0 && !finished) {
+            progress(null, Math.min(99, Math.round((s.bytes / s.contentLength) * 100)));
+          }
+        });
+      } catch (e) { listener = null; }
+    }
+    FS.downloadFile({
+        url: remote.apkUrl, path: file, directory: "CACHE",
+        progress: true, connectTimeout: 30000, readTimeout: 60000,
+      })
       .then(function (res) {
+        cleanup();
         progress("installing");
         var path = res && res.path ? res.path : null;
         if (!path && res && res.uri && res.uri.indexOf("file://") === 0) path = res.uri.slice(7);
@@ -74,6 +106,7 @@
       })
       .then(function () { /* system installer opened; app resumes after install */ })
       .catch(function (e) {
+        cleanup();
         log("update failed: " + (e && e.message ? e.message : e));
         progress("فشل التحميل — تأكد من الإنترنت ثم أعد المحاولة");
       });
@@ -102,4 +135,3 @@
   if (document.readyState === "complete") setTimeout(check, CHECK_DELAY_MS);
   else window.addEventListener("load", function () { setTimeout(check, CHECK_DELAY_MS); });
 })();
-// v7 self-update loop test marker: 2026-12-05T12:55:55Z
