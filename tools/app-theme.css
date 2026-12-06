@@ -32,6 +32,14 @@
     touch-action: pan-y; /* sheets scroll inside themselves */
   }
 
+  /* Sheets that hold a WIDE TABLE must also answer a horizontal drag: pan-y here
+     beat the 2e repair on specificity (.hx-panel:has(...) > .hx-panel), which is
+     exactly why table sheets showed only their first columns on a phone. */
+  .hx-panel:has(table.hx-table) {
+    touch-action: pan-x pan-y;
+    overflow-x: auto !important;
+  }
+
   /* Drag handle pinned at the top of the sheet */
   .hx-panel:has(table.hx-table)::before,
   .hx-panel:has(.att-list)::before,
