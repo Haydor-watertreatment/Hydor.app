@@ -79,7 +79,10 @@ tally(join(ROOT, "tools", "shiftTracking.js"));
 // App-only theme prototype (bottom-sheet lists). The website never sees this file.
 copyFileSync(join(ROOT, "tools", "app-theme.css"), join(OUT, "app-theme.css"));
 tally(join(ROOT, "tools", "app-theme.css"));
-const injectTags = '<script src="updater.js?v=1"></script>\n  <script src="shiftTracking.js?v=1"></script>';
+// App-only bottom navigation mirror. Same app-layer rule.
+copyFileSync(join(ROOT, "tools", "app-nav.js"), join(OUT, "app-nav.js"));
+tally(join(ROOT, "tools", "app-nav.js"));
+const injectTags = '<script src="updater.js?v=1"></script>\n  <script src="shiftTracking.js?v=1"></script>\n  <script src="app-nav.js?v=1"></script>';
 const indexPath = join(OUT, "index.html");
 let html = readFileSync(indexPath, "utf8");
 if (!html.includes("updater.js")) {
