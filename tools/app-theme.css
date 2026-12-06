@@ -56,13 +56,39 @@
     background: rgba(15, 23, 38, .96);
   }
 
-  /* ===== 2) Scroll contract: vertical page scroll only from the gaps ===== */
+  /* ===== 2) Scroll contract: compact info cards don't hijack a vertical drag;
+     generic panels, modals and popovers scroll normally (blocking them froze
+     the page after navigation and felt like the app stopped responding). ===== */
   .content, .main { touch-action: pan-y; }
-  .hx-panel:not(:has(table.hx-table)):not(:has(.att-list)):not(:has(ul.hx-list)),
-  .att-card, .cc-card, .appointment-row, .ms-card,
-  .stat-strip > *, .field-form, .field-fuel > *, .record-details, .modal, .pop {
-    touch-action: pan-x; /* a card answers left/right only, never a vertical drag */
+  .att-card, .cc-card, .appointment-row, .ms-card, .stat-strip > * {
+    touch-action: pan-x; /* a compact card answers left/right only, never a vertical drag */
   }
+
+  /* ===== 2b) Section clarity: uniform card rhythm and accent section labels ===== */
+  .hx-panel, .att-card, .cc-card, .ms-card {
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, .07);
+  }
+  .content .hx-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 18px 2px 10px !important;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    color: #9fb0d0;
+  }
+  .content .hx-eyebrow::before {
+    content: "";
+    width: 4px;
+    height: 16px;
+    border-radius: 2px;
+    background: #3b8cff;
+    flex: 0 0 auto;
+  }
+  .stat-strip { gap: 10px; }
+  .stat-strip > * { border-radius: 16px; padding: 12px; }
 
   /* ===== 3) Bottom glass navigation (requires html.hydor-bnav set by app-nav.js) ===== */
   html.hydor-bnav .side,
@@ -131,5 +157,22 @@
   /* Keep page content clear of the fixed bar */
   html.hydor-bnav .content {
     padding-bottom: calc(104px + env(safe-area-inset-bottom)) !important;
+  }
+
+  /* Version chip: the sidebar (which carried "HYDOR vX") is hidden, so app-nav.js
+     mirrors the version into this corner of the bar. */
+  #hydor-bnav .bnav-ver {
+    flex: 0 0 auto;
+    align-self: center;
+    padding: 4px 8px;
+    margin-inline-start: 2px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .06);
+    color: #7c8aa5;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .03em;
+    white-space: nowrap;
+    direction: ltr;
   }
 }

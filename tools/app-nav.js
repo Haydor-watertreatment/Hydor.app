@@ -68,9 +68,25 @@
     });
     document.body.appendChild(bar);
     document.documentElement.classList.add("hydor-bnav");
+    mirrorVersion(side);
     built = true;
     sync();
     log("bottom bar built with " + items.length + " items");
+  }
+
+  // The drawer footer carried "HYDOR v{BUILD}" — the bar hides the drawer, so
+  // mirror the version into a small chip at the bar's end.
+  function mirrorVersion(side) {
+    var old = bar.querySelector(".bnav-ver");
+    if (old) old.remove();
+    var m = (side.textContent || "").match(/v(\d+(?:\.\d+)+)/);
+    var title = side.querySelector('[title*="App version"]');
+    if (!m && title && title.title) m = title.title.match(/v(\d+(?:\.\d+)+)/);
+    if (!m) return;
+    var chip = document.createElement("span");
+    chip.className = "bnav-ver";
+    chip.textContent = "v" + m[1];
+    bar.appendChild(chip);
   }
 
   function watch() {
