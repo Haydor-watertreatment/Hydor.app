@@ -6,6 +6,7 @@
 import { cpSync, rmSync, mkdirSync, existsSync, readdirSync, statSync, copyFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { execSync } from "node:child_process";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = join(ROOT, "..", "Hydor.erp");
@@ -82,20 +83,25 @@ tally(join(ROOT, "tools", "app-theme.css"));
 // App-only bottom navigation mirror. Same app-layer rule.
 copyFileSync(join(ROOT, "tools", "app-nav.js"), join(OUT, "app-nav.js"));
 tally(join(ROOT, "tools", "app-nav.js"));
-const injectTags = '<script src="updater.js?v=1"></script>\n  <script src="shiftTracking.js?v=1"></script>\n  <script src="app-nav.js?v=1"></script>';
+// Cache-bust query for the injected app-layer files. The Android WebView HTTP cache
+// survives APK updates (same https://localhost origin), so a fixed ?v=1 lets an old
+// phone keep serving a stale copy of these files after an update — that is how the
+// bottom bar "disappeared" in v13 while the APK itself was correct. Versioning by
+// commit makes every release fetch fresh copies.
+let cacheV;
+try { cacheV = execSync("git rev-parse --short HEAD", { cwd: ROOT }).toString().trim(); }
+catch { cacheV = Date.now().toString(36); }
+
+const injectTags = `<script src="updater.js?v=${cacheV}"></script>\n  <script src="shiftTracking.js?v=${cacheV}"></script>\n  <script src="app-nav.js?v=${cacheV}"></script>`;
 const indexPath = join(OUT, "index.html");
 let html = readFileSync(indexPath, "utf8");
 if (!html.includes("updater.js")) {
   html = html.includes("</body>") ? html.replace("</body>", `  ${injectTags}\n</body>`) : html + injectTags;
   writeFileSync(indexPath, html);
-  console.log("injected updater.js + shiftTracking.js into index.html");
-} else if (!html.includes("shiftTracking.js")) {
-  html = html.replace("updater.js?v=1\"></script>", `updater.js?v=1"></script>\n  <script src="shiftTracking.js?v=1"></script>`);
-  writeFileSync(indexPath, html);
-  console.log("injected shiftTracking.js into index.html");
+  console.log("injected updater.js + shiftTracking.js + app-nav.js into index.html (v=" + cacheV + ")");
 }
 if (!html.includes("app-theme.css")) {
-  const linkTag = '<link rel="stylesheet" href="app-theme.css?v=1">';
+  const linkTag = `<link rel="stylesheet" href="app-theme.css?v=${cacheV}">`;
   html = html.includes("</head>") ? html.replace("</head>", `  ${linkTag}\n</head>`) : linkTag + html;
   writeFileSync(indexPath, html);
   console.log("injected app-theme.css into index.html");

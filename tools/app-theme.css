@@ -175,4 +175,48 @@
     white-space: nowrap;
     direction: ltr;
   }
+
+  /* ===== 2d) Dashboard KPI cards on phone: 2x2 grid, no clipped numbers =====
+     The KPI row is an inline 4-column grid (website markup, untouched here);
+     at 390px each card gets ~88px so "29,350" clips. Restack to 2x2, shrink
+     the type, and drop the decorative sparkline (the monthly chart sits right
+     below). Scoped to the dashboard grid via its inline template string. */
+  .content div[style*="repeat(4"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+  .content div[style*="repeat(4"] .hx-kpi {
+    min-width: 0;
+    padding: 10px 12px !important;
+  }
+  .content div[style*="repeat(4"] .hx-kpi-label {
+    font-size: 10.5px !important;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .content div[style*="repeat(4"] .hx-kpi-value {
+    font-size: 16px !important;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .content div[style*="repeat(4"] .hx-kpi-unit { font-size: 9.5px !important; }
+  .content div[style*="repeat(4"] .hx-kpi-sub {
+    font-size: 9.5px !important;
+    line-height: 1.25;
+    color: #8296b4;
+    display: block;
+    white-space: normal;
+  }
+  .content div[style*="repeat(4"] .hx-spark { display: none !important; }
+
+  /* Charts row (monthly sales + revenue donut): side-by-side is unreadable on
+     a phone — stack them full-width instead. */
+  .content div[style*="1.55fr"] {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
 }
