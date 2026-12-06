@@ -232,4 +232,26 @@
   [style*="overflow-x"], [style*="overflowX"] {
     touch-action: pan-x pan-y;
   }
+
+  /* ===== 2f) Contracts & team pages: collapse cramped rows on phone =====
+     Only what is genuinely broken is touched — 2-column card rows the user
+     already navigates by swiping (ms-card / stat squares) are left alone. */
+  /* 3-column inline rows (level cards, mini-stats) → fluid 2 columns */
+  .content div[style*="1fr 1fr 1fr"],
+  .content div[style*="repeat(3,1fr)"] {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) !important;
+  }
+  /* Contracts page: the two text lists (recent appointments / completions)
+     and full-width <details> rows stack to a single column. */
+  .content .cc-grid { grid-template-columns: 1fr !important; }
+  .content .cc-grid > [style*="grid-column"] { grid-column: auto !important; }
+  /* Wide admin form rows (e.g. leave-correction: 90px/120px/220px/auto) stack */
+  .content div[style*="minmax(90px"] { grid-template-columns: 1fr !important; }
+  .content div[style*="minmax(90px"] .btn { width: 100%; }
+  /* Two-column splits inside panels (e.g. "My month": progress + reward) stack;
+     page-level 2-col card rows stay swipeable. */
+  .content .hx-panel > div[style*="1fr 1fr"],
+  .content .hx-panel > div[style*="repeat(2,1fr)"] {
+    grid-template-columns: 1fr !important;
+  }
 }
