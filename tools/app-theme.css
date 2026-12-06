@@ -219,4 +219,17 @@
     grid-template-columns: 1fr !important;
     gap: 10px !important;
   }
+
+  /* ===== 2e) Horizontal drag inside phone panels: restore it =====
+     The page declares pan-y on .content, and the browser intersects touch-action
+     along the chain up to the scroll container — so every overflow-x:auto wrapper
+     inside the page (wide tables, strips, flex rows) silently lost its horizontal
+     drag: only the first screenful was reachable. Allowing both axes on the actual
+     scroll containers restores the inner drag, while the page itself stays pan-y
+     through the .content intersection. */
+  .field-table-wrap, .responsive-table-scroll,
+  .hx-panel, .modal-body,
+  [style*="overflow-x"], [style*="overflowX"] {
+    touch-action: pan-x pan-y;
+  }
 }
