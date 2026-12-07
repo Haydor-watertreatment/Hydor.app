@@ -83,6 +83,9 @@ tally(join(ROOT, "tools", "app-theme.css"));
 // App-only bottom navigation mirror. Same app-layer rule.
 copyFileSync(join(ROOT, "tools", "app-nav.js"), join(OUT, "app-nav.js"));
 tally(join(ROOT, "tools", "app-nav.js"));
+// Local reminders (shift-start + open-visit nudges). Same app-layer rule.
+copyFileSync(join(ROOT, "tools", "reminders.js"), join(OUT, "reminders.js"));
+tally(join(ROOT, "tools", "reminders.js"));
 // Cache-bust query for the injected app-layer files. The Android WebView HTTP cache
 // survives APK updates (same https://localhost origin), so a fixed ?v=1 lets an old
 // phone keep serving a stale copy of these files after an update — that is how the
@@ -92,13 +95,13 @@ let cacheV;
 try { cacheV = execSync("git rev-parse --short HEAD", { cwd: ROOT }).toString().trim(); }
 catch { cacheV = Date.now().toString(36); }
 
-const injectTags = `<script src="updater.js?v=${cacheV}"></script>\n  <script src="shiftTracking.js?v=${cacheV}"></script>\n  <script src="app-nav.js?v=${cacheV}"></script>`;
+const injectTags = `<script src="updater.js?v=${cacheV}"></script>\n  <script src="shiftTracking.js?v=${cacheV}"></script>\n  <script src="app-nav.js?v=${cacheV}"></script>\n  <script src="reminders.js?v=${cacheV}"></script>`;
 const indexPath = join(OUT, "index.html");
 let html = readFileSync(indexPath, "utf8");
 if (!html.includes("updater.js")) {
   html = html.includes("</body>") ? html.replace("</body>", `  ${injectTags}\n</body>`) : html + injectTags;
   writeFileSync(indexPath, html);
-  console.log("injected updater.js + shiftTracking.js + app-nav.js into index.html (v=" + cacheV + ")");
+  console.log("injected updater.js + shiftTracking.js + app-nav.js + reminders.js into index.html (v=" + cacheV + ")");
 }
 if (!html.includes("app-theme.css")) {
   const linkTag = `<link rel="stylesheet" href="app-theme.css?v=${cacheV}">`;
