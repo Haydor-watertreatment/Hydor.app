@@ -108,7 +108,9 @@
     left: 8px;
     right: 8px;
     bottom: max(8px, env(safe-area-inset-bottom));
-    z-index: 900;
+    /* Below the website's overlay layers (.pop 90, .scrim 100, drawer 399/400):
+       at 900 the bar covered modal approve buttons on phone bottom sheets. */
+    z-index: 60;
     display: flex;
     gap: 4px;
     overflow-x: auto;
