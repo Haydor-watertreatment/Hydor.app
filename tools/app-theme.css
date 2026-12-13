@@ -81,6 +81,25 @@
   .att-wrap .att-card { touch-action: pan-x pan-y; }
   .att-wrap .att-drop { touch-action: manipulation; }
 
+  /* ===== 2b-fix2) Attendance page at 90% density (owner-approved 2026-12-13) =====
+     A gentle 10% reduction so the type chooser and the punch drop sit in one viewport.
+     Presentation only; punch behaviour is untouched (tap target stays manipulation). */
+  .att-wrap .att-card { padding: 12px 14px !important; margin-bottom: 12px; }
+  .att-wrap .att-clock { font-size: 36px; }
+  .att-wrap .att-geo { padding: 6px 12px; font-size: 11.5px; margin-top: 9px; }
+  .att-wrap .att-types { gap: 9px; }
+  .att-wrap .att-type { padding: 11px 12px; gap: 10px; }
+  .att-wrap .att-type .ti { width: 27px; height: 27px; border-radius: 8px; }
+  .att-wrap .att-type .ti svg { width: 15px; height: 15px; }
+  .att-wrap .att-type .tl { font-size: 12.5px; }
+  .att-wrap .att-type .ta { font-size: 9.5px; }
+  .att-wrap .hx-sub { font-size: 12.5px; }
+  .att-wrap .att-tabs { margin-bottom: 12px; }
+  .att-wrap .att-tabs .tab { padding: 7px 13px; font-size: 12px; }
+  .att-wrap .hx-eyebrow { font-size: 11.5px; margin-bottom: 9px !important; }
+  .att-wrap .att-droplabel { margin-bottom: 12px; padding: 6px 16px; font-size: 11px; }
+  .att-wrap .att-drop { transform: scale(.9); margin: -12px 0 -24px; }
+
   /* ===== 2b) Section clarity: uniform card rhythm and accent section labels ===== */
   .hx-panel, .att-card, .cc-card, .ms-card {
     border-radius: 16px;
