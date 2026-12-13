@@ -72,6 +72,15 @@
     touch-action: pan-x; /* a compact card answers left/right only, never a vertical drag */
   }
 
+  /* ===== 2b-fix) Attendance page: its .att-card panels fill nearly the whole viewport,
+     so the gap-only scroll contract dead-ends vertical scrolling there (every drag
+     starts on a card with touch-action:pan-x and the browser ignores it). Let the
+     attendance cards answer vertical drags. The punch drop stays a tap target:
+     manipulation = fast taps + both-axis panning around it. Scoped to .att-wrap —
+     no other page's scroll contract changes. */
+  .att-wrap .att-card { touch-action: pan-x pan-y; }
+  .att-wrap .att-drop { touch-action: manipulation; }
+
   /* ===== 2b) Section clarity: uniform card rhythm and accent section labels ===== */
   .hx-panel, .att-card, .cc-card, .ms-card {
     border-radius: 16px;
