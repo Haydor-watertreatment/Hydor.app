@@ -9,13 +9,54 @@ on:
         description: "Website repo ref to bundle (branch, tag or SHA)"
         required: false
         default: "main"
+  schedule:
+    # Nightly at 02:00 Amman (23:00 UTC): builds only if the website changed.
+    - cron: "0 23 * * *"
 
 permissions:
   contents: write
 
 jobs:
-  build:
+  check:
     runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.compare.outputs.build }}
+    steps:
+      - if: github.event_name == 'schedule'
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.WEBSITE_SSH_KEY }}
+
+      - name: Has the website changed since the last published app?
+        id: compare
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" != "schedule" ]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          mkdir -p ~/.ssh && ssh-keyscan github.com >> ~/.ssh/known_hosts
+          latest=$(git ls-remote git@github.com:Haydor-watertreatment/Hydor.erp.git refs/heads/main | cut -f1)
+          test -n "$latest"
+          # If the published version cannot be read, fail here rather than guess.
+          published=$(curl -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/download/latest/version.json?ts=$(date +%s)")
+          built=$(echo "$published" | jq -r '.websiteSha // ""')
+          echo "website main: $latest"
+          echo "in the app:   ${built:-unknown}"
+          if [ "$latest" = "$built" ]; then
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: check
+    if: needs.check.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    # One publish at a time, so two runs never claim the same version number.
+    concurrency:
+      group: publish-android
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
 
@@ -85,11 +126,14 @@ jobs:
 
       - name: Publish release (APK + version.json for the in-app updater)
         run: |
-          NOTES=$(echo "${{ github.event.head_commit.message }}" | head -n 1 | cut -c1-120)
+          NOTES=$(printf '%s' "$COMMIT_MESSAGE" | head -n 1 | cut -c1-120)
+          # Scheduled and manual runs have no commit message.
+          [ -n "$NOTES" ] || NOTES="website ${website_sha:0:7}"
           python3 tools/publish_release.py android/app/build/outputs/apk/release/app-release.apk ${{ steps.version.outputs.next }} "تحديث HYDOR ERP — الإصدار الجديد يتضمن تحسينات وإصلاحات. ($NOTES)"
 
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
 
       - name: Verify signature
         working-directory: android

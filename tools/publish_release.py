@@ -68,6 +68,8 @@ version = {
     "sizeBytes": size,
     "publishedAt": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(),
     "notes": notes,
+    # Website commit packed into this APK; the nightly check compares it with website main.
+    "websiteSha": os.environ.get("website_sha", ""),
 }
 vbytes = json.dumps(version, ensure_ascii=False).encode()
 status, body = 0, ""
