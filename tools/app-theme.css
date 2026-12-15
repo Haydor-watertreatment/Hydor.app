@@ -2,10 +2,8 @@
    Three ideas, all presentational, zero effect on data or logic:
    1) Glass bottom sheets: panels that hold long lists become translucent sheets anchored
       to the bottom, with a drag handle, internal smooth scrolling and sticky headers.
-   2) Scroll contract: the page scrolls vertically ONLY from the empty gaps between cards.
-      Cards claim horizontal panning only — a vertical drag that starts on a card is
-      ignored by the page (and by the card). Taps/clicks are unaffected. Exception: the
-      bottom sheets scroll vertically inside themselves.
+   2) Scrolling: a vertical drag scrolls the page wherever it starts, cards included.
+      Bottom sheets scroll inside themselves first, then hand over to the page.
    3) Bottom glass navigation: app-nav.js mirrors the drawer's items into a fixed glass
       bar; the drawer and hamburger are hidden only when the bar exists (html.hydor-bnav). */
 
@@ -22,7 +20,8 @@
     max-height: 56dvh;
     overflow-y: auto !important;
     overflow-x: auto;
-    overscroll-behavior: contain;
+    /* No overscroll-behavior: contain. A short sheet, or one already at its end, would
+       swallow the drag and the page would not move. */
     -webkit-overflow-scrolling: touch;
     scroll-behavior: smooth;
     box-shadow: 0 -12px 40px rgba(2, 6, 14, .45);
@@ -64,21 +63,11 @@
     background: rgba(15, 23, 38, .96);
   }
 
-  /* ===== 2) Scroll contract: compact info cards don't hijack a vertical drag;
-     generic panels, modals and popovers scroll normally (blocking them froze
-     the page after navigation and felt like the app stopped responding). ===== */
+  /* ===== 2) Scrolling: cards never block a vertical drag. (Until v22 compact cards were
+     pan-x only, which left pages made of cards, such as Call Centre, scrollable only from
+     the side margins.) ===== */
   .content, .main { touch-action: pan-y; }
-  .att-card, .cc-card, .appointment-row, .ms-card, .stat-strip > * {
-    touch-action: pan-x; /* a compact card answers left/right only, never a vertical drag */
-  }
-
-  /* ===== 2b-fix) Attendance page: its .att-card panels fill nearly the whole viewport,
-     so the gap-only scroll contract dead-ends vertical scrolling there (every drag
-     starts on a card with touch-action:pan-x and the browser ignores it). Let the
-     attendance cards answer vertical drags. The punch drop stays a tap target:
-     manipulation = fast taps + both-axis panning around it. Scoped to .att-wrap —
-     no other page's scroll contract changes. */
-  .att-wrap .att-card { touch-action: pan-x pan-y; }
+  /* The punch drop stays a tap target: fast taps, panning still allowed. */
   .att-wrap .att-drop { touch-action: manipulation; }
 
   /* ===== 2b-fix2) Attendance page at 90% density (owner-approved 2026-12-13) =====
