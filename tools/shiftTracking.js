@@ -64,7 +64,9 @@
     var done = function () { busy = false; if (again) { again = false; setTimeout(reconcile, 1000); } };
     H.isActive().then(function (r) {
       var active = !!(r && r.active);
-      if (!policy.openShift(Hydor.getState(), me, new Date())) return active ? stop() : null;
+      // No tracking without the recorded consent (the website's hydor-consent.js).
+      var agreed = !!(window.HydorConsent && window.HydorConsent.granted());
+      if (!agreed || !policy.openShift(Hydor.getState(), me, new Date())) return active ? stop() : null;
       var employeeId = String(account.id);
       var due = !armed || !active || tokenFor !== employeeId || Date.now() - tokenAt >= TOKEN_REFRESH_MS;
       if (!due) return null;

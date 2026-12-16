@@ -105,7 +105,9 @@
   function check() {
     var api = window.HydorAPI;
     var user = api && api.isAuthed && api.isAuthed() ? api.user() : null;
-    if (!user || EXEMPT.indexOf(user.role) !== -1) { unlock(); later(1500); return; }
+    // The consent screen comes first; location is only asked of someone who has agreed.
+    var agreed = !!(window.HydorConsent && window.HydorConsent.granted());
+    if (!user || !agreed || EXEMPT.indexOf(user.role) !== -1) { unlock(); later(1500); return; }
     H.locationStatus().then(function (status) {
       var complete = STEPS.every(function (s) { return !!status[s.key]; });
       if (complete) {

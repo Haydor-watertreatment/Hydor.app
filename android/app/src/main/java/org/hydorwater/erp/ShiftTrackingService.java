@@ -226,6 +226,11 @@ public class ShiftTrackingService extends Service {
             if ((code >= 200 && code < 300) || code == 400) {
                 for (int i = 0; i < batch.size(); i++) pending.pollFirst();
                 save();
+            } else if (code == 403) {
+                // Consent is missing or was withdrawn: these points must not be kept or sent later.
+                pending.clear();
+                save();
+                return;
             } else if (code == 409) {
                 // "Outside your recorded shift": the check-in may not have reached the server yet.
                 // Keep the points, but let newer ones go first; they expire after a day.
