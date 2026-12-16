@@ -77,6 +77,9 @@ tally(join(ROOT, "tools", "updater.js"));
 // Shift tracking bridge, same app-layer rule.
 copyFileSync(join(ROOT, "tools", "shiftTracking.js"), join(OUT, "shiftTracking.js"));
 tally(join(ROOT, "tools", "shiftTracking.js"));
+// Lock screen until location is fully granted. Same app-layer rule.
+copyFileSync(join(ROOT, "tools", "location-gate.js"), join(OUT, "location-gate.js"));
+tally(join(ROOT, "tools", "location-gate.js"));
 // App-only theme prototype (bottom-sheet lists). The website never sees this file.
 copyFileSync(join(ROOT, "tools", "app-theme.css"), join(OUT, "app-theme.css"));
 tally(join(ROOT, "tools", "app-theme.css"));
@@ -95,13 +98,13 @@ let cacheV;
 try { cacheV = execSync("git rev-parse --short HEAD", { cwd: ROOT }).toString().trim(); }
 catch { cacheV = Date.now().toString(36); }
 
-const injectTags = `<script src="updater.js?v=${cacheV}"></script>\n  <script src="shiftTracking.js?v=${cacheV}"></script>\n  <script src="app-nav.js?v=${cacheV}"></script>\n  <script src="reminders.js?v=${cacheV}"></script>`;
+const injectTags = `<script src="updater.js?v=${cacheV}"></script>\n  <script src="shiftTracking.js?v=${cacheV}"></script>\n  <script src="app-nav.js?v=${cacheV}"></script>\n  <script src="reminders.js?v=${cacheV}"></script>\n  <script src="location-gate.js?v=${cacheV}"></script>`;
 const indexPath = join(OUT, "index.html");
 let html = readFileSync(indexPath, "utf8");
 if (!html.includes("updater.js")) {
   html = html.includes("</body>") ? html.replace("</body>", `  ${injectTags}\n</body>`) : html + injectTags;
   writeFileSync(indexPath, html);
-  console.log("injected updater.js + shiftTracking.js + app-nav.js + reminders.js into index.html (v=" + cacheV + ")");
+  console.log("injected updater.js + shiftTracking.js + app-nav.js + reminders.js + location-gate.js into index.html (v=" + cacheV + ")");
 }
 if (!html.includes("app-theme.css")) {
   const linkTag = `<link rel="stylesheet" href="app-theme.css?v=${cacheV}">`;

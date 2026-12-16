@@ -1,0 +1,37 @@
+name: Check Android build
+
+# Compiles a work branch without publishing anything. Releases come only from build-android.yml.
+on:
+  push:
+    branches-ignore: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.WEBSITE_SSH_KEY }}
+      - name: Clone website repo (bundle source)
+        run: |
+          mkdir -p ~/.ssh && ssh-keyscan github.com >> ~/.ssh/known_hosts
+          git clone --depth 1 git@github.com:Haydor-watertreatment/Hydor.erp.git ../Hydor.erp
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm ci
+      - run: node tools/sync-web.mjs
+      - run: npx cap sync android
+      - name: Compile (debug, unsigned for release)
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
