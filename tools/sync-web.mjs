@@ -13,7 +13,7 @@ const SRC = join(ROOT, "..", "Hydor.erp");
 const OUT = join(ROOT, "www");
 
 // Directories copied wholesale (website runtime)
-const DIRS = ["src", "lib", "fonts", "pwa"];
+const DIRS = ["src", "lib", "fonts", "pwa", "built"];
 // Single files at the web root the app actually serves/needs
 const FILES = [
   "index.html",
@@ -113,4 +113,8 @@ if (!html.includes("app-theme.css")) {
   console.log("injected app-theme.css into index.html");
 }
 
+// Never publish an app that cannot start: every local script/stylesheet the page loads must exist.
+const missing = [...html.matchAll(/(?:src|href)="(?!https?:|data:|#|\/\/)([^"?#]+)/g)].map((m) => m[1])
+  .filter((p) => /\.(js|jsx|css|webmanifest)$/.test(p) && !existsSync(join(OUT, p)));
+if (missing.length) { console.error("BUILD STOPPED - index.html loads files that were not copied into the app: " + [...new Set(missing)].join(", ")); process.exit(1); }
 console.log(`\nwww/ ready: ${files} files, ${(bytes / 1024 / 1024).toFixed(1)} MB`);
